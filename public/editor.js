@@ -16,6 +16,10 @@ function validateMove(e){
     throw Error('Revisa el nombre, los músculos, la unidad y los valores del ejercicio.')
   if(e.repsMin>e.repsMax)throw Error('El mínimo no puede superar al máximo.')
 }
+function emptyDayMessage(day,count){
+  const reason='El día «'+(day.name||'Sin nombre')+'» del borrador no tiene ejercicios.'
+  return reason+(count>1?' Añade uno o elimina ese día.':' Añade al menos uno.')
+}
 function validatePlans(rows){
   if(!Array.isArray(rows)||!rows.length||rows.length>60)throw Error('El JSON debe incluir entre 1 y 60 rutinas.')
   const ids=new Set(),days=new Set()
@@ -26,7 +30,7 @@ function validatePlans(rows){
       throw Error('Revisa los nombres, identificadores y días de las rutinas. Cada día semanal solo puede asignarse una vez.')
     ids.add(r.id)
     if(r.day!==-1)days.add(r.day)
-    if(!r.exercises.length)throw Error('Añade un ejercicio a '+r.name+' o quita ese día.')
+    if(!r.exercises.length)throw Error(emptyDayMessage(r,rows.length))
     r.exercises.forEach(validateMove)
     if(new Set(r.exercises.map(e=>e.id)).size!==r.exercises.length||sum(r.exercises,e=>e.sets)>500)
       throw Error(r.name+' contiene ejercicios repetidos o supera 500 series.')
@@ -110,7 +114,7 @@ function applyMove(event){
 
 function renderDay(){
   $('#editorError').textContent=''
-  $('#editDay').replaceChildren(...draft.map(r=>new Option(r.name,r.id)))
+  $('#editDay').replaceChildren(...draft.map(r=>new Option(r.name||'Sin nombre',r.id)))
   $('#editDay').value=currentDay.id
   $('#dayName').value=currentDay.name
   $('#weekday').value=currentDay.day
@@ -118,7 +122,9 @@ function renderDay(){
   $('#dayDown').disabled=draft.at(-1)===currentDay
   $('#removeDay').disabled=draft.length===1
   const list=currentDay.exercises
-  $('#editorCount').textContent=list.length+' ejercicios · '+sum(list,e=>e.sets)+' series'
+  const sets=sum(list,e=>e.sets)
+  $('#editorCount').textContent=list.length+(list.length===1?' ejercicio':' ejercicios')+
+    ' · '+sets+(sets===1?' serie':' series')
   $('#exerciseList').replaceChildren()
   list.forEach((e,i)=>{
     const card=document.createElement('article')
@@ -168,8 +174,35 @@ async function importPlans(event){
     if($('#editor').open&&confirm('¿Cargar '+rows.length+' rutinas en el borrador?'))showDraft(rows)
   }catch(error){$('#editorError').textContent=error instanceof SyntaxError?'JSON no válido.':error.message}
 }
+function showEmptyDay(empty){
+  const previous=currentDay
+  currentDay=empty
+  renderDay()
+  $('#editor').scrollTop=0
+  const notice=$('#editorError')
+  const message=document.createElement('span')
+  message.id='emptyDayMessage'
+  message.textContent='No se puede guardar. '+emptyDayMessage(empty,draft.length)
+  notice.replaceChildren(message)
+  if(draft.length>1){
+    const remove=document.createElement('button')
+    remove.type='button'
+    const moreEmpty=draft.some(day=>day!==empty&&!day.exercises.length)
+    remove.textContent=moreEmpty?'Quitar día vacío y revisar el siguiente':'Quitar día vacío y guardar'
+    remove.onclick=()=>{
+      draft.splice(draft.indexOf(empty),1)
+      currentDay=previous===empty?draft[0]:previous
+      renderDay()
+      savePlans()
+    }
+    notice.append(remove)
+  }
+  $('#addExercise').focus({preventScroll:true})
+}
 function savePlans(){
   try{
+    const empty=draft.find(day=>!day.exercises.length)
+    if(empty)return showEmptyDay(empty)
     validatePlans(draft)
     const next=draft.find(r=>r.id===plan?.id)
     const changed=!next||JSON.stringify(next.exercises)!==JSON.stringify(plan?.exercises)
@@ -217,6 +250,8 @@ function setupEditor(){
   }
   $('#dayName').oninput=event=>{
     currentDay.name=event.target.value.trim()
+    const message=$('#emptyDayMessage')
+    if(message)message.textContent='No se puede guardar. '+emptyDayMessage(currentDay,draft.length)
     $('#editDay').selectedOptions[0].textContent=currentDay.name||'Sin nombre'
   }
   $('#weekday').onchange=event=>{

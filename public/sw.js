@@ -1,6 +1,6 @@
 const base=self.registration.scope
 const prefix='serie-public:'+base+':'
-const version=prefix+'3'
+const version=prefix+'5'
 const files=['./','./profile.js','./icon-192.png','./icon-512.png','./catalog.js','./editor.js','./editor.css','./app.js','./diary.js','./mobile.js','./features.js','./style.css','./icon.svg','./manifest.webmanifest','./config.json']
 const assets=new Set(files.map(path=>new URL(path,base).href))
 self.addEventListener('install',event=>event.waitUntil((async()=>{

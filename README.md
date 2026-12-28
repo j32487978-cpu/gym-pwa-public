@@ -37,6 +37,8 @@ En un navegador nuevo, Serie empieza sin días, ejercicios asignados, medidas, o
 4. Usa **＋ Día** para añadir otros días. Cada día necesita al menos un ejercicio. Usa las flechas para ordenar los ejercicios, **Subir día** o **Bajar día** para ordenar los días y **Editar** o **Quitar** para ajustar la lista.
 5. Pulsa **Guardar rutinas**. Para hacer cambios más tarde, entra en **Entreno → Editar rutinas** o en **Ajustes → Mi rutina**.
 
+**¿Por qué no puedo guardar?** Todos los días del borrador deben tener al menos un ejercicio, incluso los que no estás viendo. El editor selecciona el primer día vacío y muestra su nombre. Añade un ejercicio y vuelve a guardar o, si creaste el día por error, pulsa **Quitar día vacío y guardar**. Si quedan más días vacíos, el botón te lleva al siguiente. Si solo tienes un día, añade al menos un ejercicio.
+
 En **Ajustes** puedes personalizar el nombre, el peso de partida, la meta y los objetivos de nutrición. Son opcionales. Para registrar una medida real usa **Progreso → Medidas del día**. Solo se guardan las series que marques con ✓ al guardar una sesión.
 
 ### Fotos del catálogo y uso sin conexión

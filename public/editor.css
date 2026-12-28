@@ -12,6 +12,8 @@ dialog.studio{width:min(96%,640px);padding:0 16px 16px;background:#232220;oversc
 .studio .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:370px){#group{font-size:14px;padding-left:7px}}
 .studioFoot button{margin:0}
+#editorError button{display:block;width:100%;margin-top:8px;color:var(--paper)}
+#editorError{overflow-wrap:anywhere}
 .studio p{font-size:14px}
 .studio [role=alert]{color:#ffbf96}
 .studio [role=alert]:empty{display:none}

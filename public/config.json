@@ -1,0 +1,7 @@
+{
+  "name": "Serie",
+  "steps": {
+    "upper": 2.5,
+    "lower": 5
+  }
+}

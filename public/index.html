@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Serie · Entrenamiento</title>
+<meta name="theme-color" content="#191819">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="editor.css">
+<header><strong id="brand">Serie</strong><button disabled id="settingsButton">Ajustes</button><input aria-label="Fecha del registro" type="date" id="day"></header>
+<main>
+
+<section id="training">
+<div class="line" id="trainingHead" hidden><h1>Entreno</h1><button id="editPlans" disabled>Editar rutinas</button></div>
+<div id="plans"></div>
+<article id="emptyPlan" hidden>
+<small>Entreno</small>
+<h1>Tu rutina</h1>
+<p>Organiza tus días y elige los ejercicios que quieres practicar.</p>
+<button class="primary" id="createDay">Crear mi primera rutina</button>
+<button id="startImport">Importar JSON</button>
+<input hidden id="startFile" type="file" accept=".json,application/json">
+</article>
+<article class="hero" hidden><small id="focus"></small><div class="line"><h2 id="plan"></h2><span id="count"></span></div><progress id="done"></progress>
+<div class="line"><button id="rest">◷ Descanso</button><button id="calc">Discos y 1RM</button></div></article>
+<form id="work" hidden><div id="cards"></div>
+<article><small>Al terminar · Opcional</small><div id="ratings"></div></article>
+<button class="primary">Guardar sesión</button></form>
+<div id="history"></div>
+</section>
+<section hidden id="stats">
+<h1>Progreso</h1>
+<div class="line"><h2>7 días</h2><small id="period"></small></div>
+<article id="summary" class="grid"></article>
+<div class="line"><h2>Evolución</h2><select id="range" aria-label="Periodo"><option value="30">30 días</option><option value="90">90 días</option><option value="365">1 año</option></select></div>
+<article id="weight"></article>
+<article><select id="exercise" aria-label="Ejercicio"></select><div id="charts"></div></article>
+<h2>Medidas del día</h2>
+<form id="metric"><article><div class="grid">
+<label>Peso · kg<input name="kg" required min="0.1" type="number" step="any"></label>
+<label>Cintura · cm<input name="waist" min="0.1" type="number" step="any"></label>
+<label>Grasa · %<input name="fat" min="0" max="100" type="number" step="any"></label>
+</div><button class="primary">Guardar medidas</button></article></form>
+<article>
+<h2>Datos del navegador</h2>
+<p>Perfil, rutinas y diario se guardan en este navegador. Conserva una copia privada antes de cambiar de dispositivo.</p>
+<button id="backup">Descargar copia completa</button>
+<button id="restore">Restaurar copia</button>
+<input hidden id="backupFile" type="file" accept=".json,application/json">
+</article>
+</section>
+<section hidden id="food">
+<h1>Nutrición</h1>
+<article id="macros"></article>
+<div id="list"></div>
+<article>
+<small>Opcional · Gemini</small><h2>Escanear comida</h2>
+<p id="destination"></p>
+<form id="scan">
+<button type="button" class="primary" id="openCamera">Analizar foto</button>
+<label class="photo">Subir desde galería<input id="photo" type="file" accept="image/*"></label>
+<p id="scanStatus" role="status"></p>
+<label>Descripción opcional
+<textarea maxlength="500" rows="2" placeholder="Ej. 2 huevos y 80 g de pan integral"></textarea></label>
+
+<button>Analizar texto</button>
+</form></article>
+<h2>Registro manual</h2>
+<form id="meal"><article><label>Descripción<input required maxlength="120" name="name" placeholder="Ej. Yogur con avena"></label>
+<div class="grid" id="fields"></div><button class="primary">Registrar comida</button></article></form>
+</section>
+</main>
+<nav><button aria-pressed="true" data-page="training">Entreno</button><button data-page="stats">Progreso</button><button data-page="food">Nutrición</button></nav>
+<dialog id="editor" class="studio" aria-labelledby="editorTitle">
+<div class="line studioHead"><h2 id="editorTitle">Editar rutinas</h2><button id="exitEditor">Cancelar</button></div>
+<div class="line"><select id="editDay" aria-label="Rutina a editar"></select><button id="newDay">＋ Día</button></div>
+<div class="line order"><button id="dayUp">↑ Subir día</button><button id="dayDown">↓ Bajar día</button></div>
+<div class="pair dayFields">
+<label>Nombre<input id="dayName" maxlength="60" required></label>
+<label>Día semanal<select id="weekday"></select></label>
+</div>
+<div class="line"><small id="editorCount"></small><button id="removeDay">Quitar día</button></div>
+<div id="exerciseList"></div>
+<button id="addExercise">＋ Añadir ejercicio</button>
+<details id="planFiles"><summary>Importar y exportar</summary>
+<p>Importar cambia el borrador. Pulsa Guardar rutinas para aplicarlo. El diario queda intacto.</p>
+<button id="exportPlans">Exportar JSON</button>
+<button id="importPlans">Importar JSON</button>
+<input type="file" id="planFile" accept=".json,application/json" hidden>
+</details>
+<p>Tus rutinas y sesiones se guardan en este navegador.</p>
+<div class="studioFoot"><p id="editorError" role="alert"></p><button class="primary" id="savePlans">Guardar rutinas</button></div>
+</dialog>
+<dialog id="catalog" class="studio" aria-labelledby="catalogTitle">
+<div class="studioHead">
+<div class="line"><h2 id="catalogTitle">Catálogo</h2><button id="closeCatalog">Volver</button></div>
+<input type="search" id="findMove" aria-label="Buscar ejercicio" placeholder="Buscar por nombre o músculo">
+<div class="line"><select id="group" aria-label="Filtrar por músculo" title="Músculos"></select><button id="manual">Ejercicio manual</button></div>
+<small id="matchCount" role="status"></small>
+</div>
+<div id="choices"></div>
+<button id="moreMoves">Ver más ejercicios</button>
+</dialog>
+<dialog id="parameters" class="studio" aria-labelledby="paramTitle">
+<form id="moveForm">
+<div class="line"><h2 id="paramTitle">Ejercicio</h2><button type="button" id="cancelMove">Volver</button></div>
+<label>Nombre<input name="name" required maxlength="100" pattern=".*[^ ].*"></label>
+<label>Músculos<input name="muscle" required maxlength="160" placeholder="Ej. Pecho / Tríceps"></label>
+<div class="pair">
+<label>Series<input name="sets" required type="number" min="1" max="50"></label>
+<label>Unidad<select name="unit"><option>reps</option><option>s/lado</option><option>reps/lado</option></select></label>
+<label>Mínimo<input name="repsMin" required type="number" min="1" max="9999"></label>
+<label>Máximo<input name="repsMax" required type="number" min="1" max="9999"></label>
+<label>Descanso · s<input name="rest" required type="number" min="1" max="3600"></label>
+<label>RIR<input name="rir" required maxlength="24" placeholder="1-2"></label>
+</div>
+<p role="alert" id="paramError"></p>
+<button class="primary">Aplicar</button>
+</form>
+</dialog>
+<dialog id="last" aria-labelledby="lastTitle">
+<small>Última sesión</small><h2 id="lastTitle"></h2>
+<div id="diagram"></div><p id="muscle"></p><div id="lastSets"></div><p id="advice"></p>
+<form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">Ajustes</h2>
+<form id="preferences">
+<button type="button" id="myPlans">Mi rutina</button>
+<label>Nombre de la app<input id="appName" maxlength="28" placeholder="Serie"></label>
+<div class="pair">
+<label>Peso de partida · kg<input type="number" id="initial" min="0.1" step="any"></label>
+<label>Peso objetivo · kg<input type="number" id="target" min="0.1" step="any"></label></div>
+<h2>Objetivos diarios</h2><div class="pair" id="goals"></div>
+<details id="restOptions"><summary>Descanso</summary>
+<div class="line"><label><input id="sound" type="checkbox"> Sonido</label>
+<label><input id="buzz" type="checkbox"> Vibración</label></div>
+<p>En iOS el audio depende de la interacción previa. Mantén la app abierta durante el descanso.</p>
+</details>
+<details id="extras"><summary>IA / Escáner</summary>
+<label>Modo de análisis
+<select id="scanMode">
+<option value="proxy">Proxy en la nube (recomendado)</option>
+<option value="direct">API key directa en el navegador (Gemini)</option>
+</select></label>
+<fieldset id="proxyFields">
+<label>URL HTTPS de tu Worker<input id="proxy" type="url" autocomplete="off"></label>
+<label>Contraseña del escáner · SCAN_TOKEN<input id="scanPassword" type="password" maxlength="256" autocomplete="off"></label>
+<p>Solo se envían la foto o la descripción al Worker que elijas y a Gemini. La contraseña dura esta pestaña. Nunca escribas aquí la clave de Gemini.</p>
+<p id="removeOnSwitch" hidden>Al guardar en modo proxy se borrará la clave directa de este dispositivo.</p>
+</fieldset>
+<fieldset id="directFields" hidden disabled>
+<p id="keyRisk"><strong>Solo para uso personal en tu propio dispositivo.</strong> La clave queda sin cifrar en el almacenamiento local de este navegador. Quien tenga acceso a tu perfil o a los scripts de esta web podría leerla y consumir tu cuota.</p>
+<p>Al analizar, tu navegador envía la clave y la foto o descripción directamente a Google. No pasan por el proxy ni por servidores del proyecto. La clave no se incluye en las copias JSON.</p>
+<label>API key de Gemini
+<input id="geminiKey" type="password" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="keyRisk"></label>
+<label id="forgetLabel" hidden><input type="checkbox" id="forgetKey"> Borrar clave guardada al guardar</label>
+</fieldset>
+</details>
+<p id="settingsError" role="alert"></p>
+<div class="line saveProfile"><button type="button" id="cancelSettings">Cancelar</button><button id="saveProfile">Guardar</button></div>
+</form>
+<details id="accountFiles"><summary>Copia completa del diario</summary>
+<p>Incluye el perfil, las rutinas, las preferencias y todos tus registros. No incluye la conexión al escáner.</p>
+<button id="downloadAll">Descargar copia</button>
+<button id="loadAll">Restaurar copia</button></details>
+</dialog>
+<dialog id="camera" aria-labelledby="cameraTitle">
+<div class="line"><h2 id="cameraTitle">Fotografiar comida</h2><button id="closeCamera">Cancelar</button></div>
+<video id="live" autoplay muted playsinline></video>
+<canvas id="frame" hidden></canvas>
+<p id="cameraStatus" role="status"></p>
+<button id="capture" class="primary" disabled>Capturar y analizar</button>
+</dialog>
+<dialog id="review">
+<small id="scanDay"></small><h2>Revisar estimación</h2>
+<p>Comprueba la porción y ajusta los totales de la comida.</p>
+<form id="confirmMeal"></form>
+<p role="alert" id="saveError"></p>
+<button id="cancelScan">Descartar</button>
+</dialog>
+<dialog id="tools"><h2>Discos y 1RM</h2>
+<div class="grid"><label>Total · kg<input id="total" type="number" min="0" value="60"></label><label>Barra · kg<input type="number" id="bar" min="0" value="20"></label><label>Reps<input id="reps" type="number" min="1" value="8"></label></div>
+<p id="result"></p><form method="dialog"><button>Cerrar</button></form></dialog>
+<dialog id="timer"><small>DESCANSO</small><h1 id="clock"></h1><div class="line"><button id="add">+15 s</button><button id="pause">Pausar</button><button id="skip">Saltar</button></div></dialog>
+<output role="status" hidden></output>
+<script src="./diary.js"></script>
+<script src="./mobile.js"></script>
+<script src="./profile.js"></script>
+<script src="./features.js"></script>
+<script src="./catalog.js"></script>
+<script src="./editor.js"></script>
+<script src="./app.js"></script>
+</html>

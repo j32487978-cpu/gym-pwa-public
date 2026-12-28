@@ -1,0 +1,50 @@
+body:has(.studio[open]){overflow:hidden}
+dialog.studio{width:min(96%,640px);padding:0 16px 16px;background:#232220;overscroll-behavior:contain}
+.studio h2{font:normal 26px/1.1 Georgia,serif;letter-spacing:-.03em}
+.studioHead,.studioFoot{position:sticky;z-index:1;background:#232220;padding:10px 0}
+.studioHead{top:0;border-bottom:var(--edge);margin-bottom:12px}
+.studioFoot{bottom:-16px;padding-bottom:16px}
+#editor{scroll-padding:76px 0 90px}
+#parameters{padding-top:10px}
+#choices button:disabled{opacity:.75}
+#choices button:disabled span{color:#e2c6a5}
+
+.studio .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:370px){#group{font-size:14px;padding-left:7px}}
+.studioFoot button{margin:0}
+.studio p{font-size:14px}
+.studio [role=alert]{color:#ffbf96}
+.studio [role=alert]:empty{display:none}
+.studio .line select{width:100%;font-size:16px}
+.studio .line button{flex:none}
+.studio .pair{margin:14px 0}
+.studio label{font-size:13px;display:block;margin:6px 0}
+.studio label :is(input,select){margin-top:5px}
+#exerciseList article{padding:10px 12px;border-radius:16px;margin:8px 0;background:#ffffff06}
+#exerciseList b,#choices b,#cards h2,.hero h2{overflow-wrap:anywhere}
+#exerciseList p{margin:3px 0 8px}
+#exerciseList button{padding:6px 10px;min-width:42px}
+.studio button:disabled{opacity:.42}
+#addExercise,#moreMoves{width:100%;border:1px dashed #bda98799;margin:8px 0}
+#removeDay,#planFiles button{font-size:13px}
+#planFiles summary{padding:12px 0;cursor:pointer}
+#planFiles button{margin:3px 0}
+#catalog .line{margin-bottom:8px}
+#catalog input{margin-bottom:8px}
+#manual{font-size:13px}
+#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#choices button{padding:10px;text-align:left;display:flex;flex-direction:column;gap:7px;justify-content:space-between}
+#choices b{font-size:14px;line-height:1.25;font-weight:550}
+#choices span{font-size:12px;color:var(--muted)}
+#choices svg{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#151515;border-radius:9px}
+@media(min-width:570px){#choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#emptyPlan{margin:clamp(32px,12vh,130px) auto 0;max-width:430px;padding:clamp(20px,6vw,36px);background:linear-gradient(140deg,#403b34aa,#232221cc)}
+#emptyPlan h1{margin:15px 0}
+#emptyPlan p{line-height:1.55;max-width:34ch}
+#startImport{width:100%;margin-top:10px}
+.movePreview{display:block;position:relative;width:100%;overflow:hidden;border-radius:9px}
+#choices .movePreview{aspect-ratio:4/3;background:#171615}
+#choices .movePreview img,#diagram .movePreview img{display:block;width:100%;height:100%;object-fit:contain}
+#diagram .movePreview{height:175px}
+.movePreview svg+img{position:absolute;inset:0;opacity:0}

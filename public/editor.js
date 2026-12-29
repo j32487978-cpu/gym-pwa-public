@@ -1,5 +1,5 @@
 // El editor solo trabaja sobre una copia. El diario tiene su propio almacenamiento.
-const catalogIndex=new Map(catalogRows.map(row=>['db_'+row[0],row]))
+const catalogIndex=new Map(),photoIndex=new Map()
 // Entradas sin carpeta de imágenes en free-exercise-db.
 const withoutPhotos=new Set([
   'Aqua_Jogging','Assault_Runner','Burpees','Butt_Kicks','Fan_Bike','High_Knees',
@@ -8,7 +8,7 @@ const withoutPhotos=new Set([
   'Running_Outdoor','Shadow_Boxing','Shuttle_Runs','Sprints','Swimming_Backstroke',
   'Swimming_Breaststroke','Swimming_Butterfly','Swimming_Freestyle','Walking_Outdoor'
 ])
-const photoIndex=new Map([...catalogIndex].filter(([,row])=>!withoutPhotos.has(row[0])))
+let library,partialMoves
 const copyPlans=rows=>JSON.parse(JSON.stringify(rows))
 const folded=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
 // Cada clave es el ID original de free-exercise-db.
@@ -19,7 +19,7 @@ const exerciseAliases={
   'Straight-Arm_Dumbbell_Pullover':['pullover','pull over','pullover mancuerna'],
   Butterfly:['contractora','pec deck','aperturas maquina'],
   'Seated_Bent-Over_Rear_Delt_Raise':['pajaros','deltoides posterior','elevaciones posteriores'],
-  Preacher_Curl:['curl predicador','curl scott'],
+  Preacher_Curl:['predicador','curl predicador','curl scott'],
   'EZ-Bar_Skullcrusher':['frances','press frances','press frances barra z'],
   'Seated_Dumbbell_Palms-Up_Wrist_Curl':['antebrazo','curl muneca','curl antebrazo'],
   'Barbell_Bench_Press_-_Medium_Grip':['press banca','press banca barra','press banca plano','press banca plano barra','press pecho barra','bench press','barbell bench press'],
@@ -35,7 +35,7 @@ const exerciseAliases={
   'Chin-Up':['dominadas supinas','chin ups'],
   'One-Arm_Dumbbell_Row':['remo mancuerna','remo mancuerna un brazo','remo unilateral mancuerna','dumbbell row'],
   Bent_Over_Barbell_Row:['remo barra','remo inclinado barra','barbell row'],
-  Seated_Cable_Rows:['remo polea','remo polea baja','remo sentado polea baja'],
+  Seated_Cable_Rows:['remo','remo polea','remo polea baja','remo sentado polea baja'],
   'Wide-Grip_Lat_Pulldown':['jalon al pecho','jalon dorsal','jalon pecho polea','jalon pecho agarre ancho','lat pulldown'],
   Standing_Military_Press:['press militar','press militar barra','press militar pie','military press'],
   Dumbbell_Shoulder_Press:['press hombros','press militar mancuernas','press hombros mancuernas'],
@@ -43,8 +43,8 @@ const exerciseAliases={
   Front_Dumbbell_Raise:['elevaciones frontales','elevaciones frontales mancuernas'],
   Barbell_Curl:['curl barra','curl biceps barra'],
   Dumbbell_Bicep_Curl:['curl biceps','curl mancuerna','curl biceps mancuernas'],
-  Hammer_Curls:['curl martillo','curl martillo mancuernas'],
-  Triceps_Pushdown:['extension triceps','triceps polea','jalon triceps'],
+  Hammer_Curls:['martillo','curl martillo','curl martillo mancuernas'],
+  Triceps_Pushdown:['triceps','extension triceps','triceps polea','jalon triceps'],
   'Triceps_Pushdown_-_Rope_Attachment':['triceps cuerda','extension triceps cuerda','extension triceps polea cuerda'],
   Barbell_Squat:['sentadilla','sentadilla barra','sentadilla trasera','squat'],
   Front_Barbell_Squat:['sentadilla frontal','sentadilla frontal barra'],
@@ -57,12 +57,22 @@ const exerciseAliases={
   Leg_Press:['prensa','prensa piernas inclinada'],
   Leg_Extensions:['extension cuadriceps','extension piernas'],
   Lying_Leg_Curls:['curl femoral','curl piernas tumbado'],
-  Standing_Calf_Raises:['gemelos pie','elevacion gemelos pie','elevacion talones'],
+  Thigh_Abductor:['abductor','abductores','abduccion cadera','abductor maquina'],
+  Thigh_Adductor:['aductor','aductores','aduccion cadera','aductor maquina'],
+  Split_Squat_with_Dumbbells:['bulgara','sentadilla bulgara','zancada bulgara'],
+  Barbell_Glute_Bridge:['puente gluteo'],
+  Glute_Kickback:['patada gluteo'],
+  Seated_Calf_Raise:['soleo','silla gemelos','gemelos sentado','elevacion talones sentado'],
+  Standing_Calf_Raises:['gemelo','gemelos','pantorrilla','pantorrillas','gemelos pie','elevacion gemelos pie','elevacion talones'],
   Plank:['plancha','plancha abdominal'],
   Crunches:['abdominales','crunch abdominal'],
   Russian_Twist:['giros rusos']
 }
-const singularToken={mancuernas:'mancuerna',dominadas:'dominada',sentadillas:'sentadilla',
+const singularToken={abductores:'abductor',aductores:'aductor',gemelos:'gemelo',
+  abduc:'abductor',aduc:'aductor',abduccion:'abductor',aduccion:'aductor',
+  pantorrillas:'pantorrilla',talones:'talon',gluteos:'gluteo',bulgaras:'bulgara',
+  abducciones:'abductor',aducciones:'aductor',sentados:'sentado',soleos:'soleo',
+  mancuernas:'mancuerna',dominadas:'dominada',sentadillas:'sentadilla',
   remos:'remo',presses:'press',curls:'curl',aperturas:'apertura',pajaros:'pajaro',
   cables:'polea',cable:'polea',banco:'banca',dumbbells:'mancuerna',dumbbell:'mancuerna',barbell:'barra',
   elevaciones:'elevacion',laterales:'lateral',frontales:'frontal',extensiones:'extension',
@@ -75,10 +85,26 @@ const exactMoves=new Map(),tokenMoves=new Map()
 function indexMove(index,key,row){
   if(key)index.set(key,index.has(key)&&index.get(key)!==row?null:row)
 }
+// Corrección limitada a raíces inequívocas para no confundir aducción y abducción.
+const roots=['abductor','aductor','abduccion','aduccion','gemelo','pantorrilla','soleo']
+function nearRoot(word,root){
+  if(word.slice(0,2)!==root.slice(0,2)||word.length<4)return false
+  if(root.startsWith(word))return true
+  if(Math.abs(word.length-root.length)>1)return false
+  let i=2
+  while(i<word.length&&word[i]===root[i])i++
+  if(word.length===root.length)return word.slice(i+1)===root.slice(i+1)||
+    (word[i]===root[i+1]&&word[i+1]===root[i]&&word.slice(i+2)===root.slice(i+2))
+  return word.length>root.length?word.slice(i+1)===root.slice(i):root.slice(i+1)===word.slice(i)
+}
+function correctRoot(word){
+  const matches=roots.filter(root=>nearRoot(word,root)||nearRoot(word,root+(root.endsWith('r')?'es':'s')))
+  return matches.length===1?matches[0]:word
+}
 function resolveMove({id,catalogId,name=''}){
   const direct=photoIndex.get(catalogId)||catalogIndex.get(id)||catalogIndex.get('db_'+id)||exactMoves.get(folded(name))
   if(direct)return direct
-  const words=new Set(exerciseWords(name))
+  const words=new Set(exerciseWords(name).map(correctRoot))
   const exact=tokenMoves.get([...words].sort().join(' '))
   if(exact||words.size<2)return exact
   // Exigir el alias completo y al menos dos palabras. Descartar empates entre ejercicios.
@@ -128,7 +154,7 @@ function validatePlans(rows){
   }
   return rows
 }
-function buildCatalog(){
+function buildCatalog(catalogRows){
   return catalogRows.map(row=>{
     const [key,name,main,extra]=row
     const info=[...main,...extra].join(' · ')
@@ -142,16 +168,23 @@ function buildCatalog(){
     return {move:{id,name:translated,muscle:main.join(' / ')},info,search:exerciseWords([...names,info].join(' ')).join(' ')}
   })
 }
-const library=buildCatalog()
-const partialMoves=[...tokenMoves]
-  .filter(([label,row])=>row&&label.includes(' ')&&!withoutPhotos.has(row[0]))
-  .map(([label,row])=>[label.split(' '),row])
+// free-exercise-db · exercises/LICENSE · ID, nombre, principales, secundarios
+function initializeCatalog(rows){
+  for(const row of rows){
+    catalogIndex.set('db_'+row[0],row)
+    if(!withoutPhotos.has(row[0]))photoIndex.set('db_'+row[0],row)
+  }
+  library=buildCatalog(rows)
+  partialMoves=[...tokenMoves]
+    .filter(([label,row])=>row&&(label.includes(' ')||roots.includes(label))&&!withoutPhotos.has(row[0]))
+    .map(([label,row])=>[label.split(' '),row])
+}
 const groups=[
   ['Todos',/.*/],['Pecho',/pecho/],['Espalda / Dorsal',/espalda|dorsal|trapecio/],
   ['Hombro',/hombro|deltoides/],['Bíceps',/biceps|braquial/],['Tríceps',/triceps/],
   ['Cuádriceps',/cuadriceps/],['Isquios / Glúteo',/isquio|gluteo/],['Gemelos',/gemelo|soleo/],
   ['Core',/core|abdominal|oblicuo/],['Antebrazo',/antebrazo|braquiorradial/],
-  ['Cadera',/aductores|abductores/],['Cuello',/cuello/]
+  ['Cadera',/aductor|abductor/],['Cuello',/cuello/]
 ]
 const photoObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
   for(const entry of entries){

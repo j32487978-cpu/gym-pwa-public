@@ -256,8 +256,14 @@ function renderPlans(){
   if(exercises.has(selected))$('#exercise').value=selected
 }
 async function init(){
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
-  config=await (await fetch('./config.json')).json()
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(console.error)
+  const [settings,rows]=await Promise.all(['./config.json','./catalog.json'].map(async path=>{
+    const response=await fetch(path)
+    if(!response.ok)throw new Error('Error al cargar '+path)
+    return response.json()
+  }))
+  config=settings
+  initializeCatalog(rows)
   setupProfile()
   setupEditor()
   renderPlans()

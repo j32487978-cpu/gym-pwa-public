@@ -43,11 +43,13 @@ En **Ajustes** puedes personalizar el nombre, el peso de partida, la meta y los 
 
 ### Fotos del catálogo y uso sin conexión
 
+Para probarlo en el móvil, abre la app una vez con conexión y espera a que termine de cargar. Consulta las fotos que quieras guardar, cierra la app, activa el modo avión con el wifi apagado y vuelve a abrirla desde el mismo acceso. Comprueba que puedes abrir el catálogo y registrar una serie. El escáner de IA requiere conexión.
+
 El buscador y la asociación de fotos admiten nombres y alias habituales en español, como «Press de banca», «Dominadas» o «Remo con mancuerna». Al crear o editar un ejercicio personalizado, verás la referencia si el nombre tiene una coincidencia clara.
 
 El índice de 897 ejercicios y los mapas musculares SVG vienen con la aplicación. Al abrir el catálogo o el historial de un ejercicio se solicita la primera foto de ejemplo de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) mediante `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/<id>/0.jpg`. El navegador solicita las imágenes bajo demanda. GitHub recibe la dirección IP y la ruta de la foto, sin el diario ni los objetivos.
 
-Cuando el Service Worker está activo, guarda las fotos consultadas en la caché del navegador. Si una foto falta, se bloquea, todavía está cargando o no se ha guardado antes de perder la conexión, verás el mapa muscular. Los ejercicios manuales usan el mapa local. Las fotos no se incluyen en las copias JSON.
+Cuando el Service Worker está activo, guarda las fotos consultadas en la caché del navegador. Sin conexión, las fotos que aún no estén guardadas se sustituyen por el icono de la mancuerna. Los ejercicios sin vínculo ni coincidencia muestran el mapa muscular local. Las fotos no se incluyen en las copias JSON.
 
 ### Importar y exportar
 

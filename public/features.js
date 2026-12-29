@@ -97,16 +97,21 @@ function exercisePreview(exercise,observer){
   box.className='movePreview'
   box.innerHTML=muscleMap(exercise.muscle)
   const row=resolveMove(exercise)
-  if(!row)return box
+  if(!row||withoutPhotos.has(row[0]))return box
   const img=new Image()
-  img.loading='lazy'
+  img.loading='eager'
   img.decoding='async'
   img.alt='Ejemplo de '+exercise.name
   img.referrerPolicy='no-referrer'
   img.crossOrigin='anonymous'
   img.onload=()=>box.replaceChildren(img)
-  img.onerror=()=>img.remove()
-  const src='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'+encodeURIComponent(row[0])+'/0.jpg'
+  const folder='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'+encodeURIComponent(row[0])+'/'
+  const src=folder+'0.jpg'
+  img.onerror=()=>{
+    if(img.src===src){img.src=folder+'1.jpg';return}
+    img.remove()
+    box.dispatchEvent(new Event('photoerror'))
+  }
   box.append(img)
   if(observer){
     img.dataset.src=src

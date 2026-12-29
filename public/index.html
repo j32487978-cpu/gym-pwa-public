@@ -108,6 +108,11 @@
 <div class="line"><h2 id="paramTitle">Ejercicio</h2><button type="button" id="cancelMove">Volver</button></div>
 <label>Nombre<input name="name" required maxlength="100" pattern=".*[^ ].*"></label>
 <div id="moveReference" aria-live="polite"></div>
+<details id="photoPicker">
+<summary>Vincular foto del catálogo</summary>
+<label>Buscar ejercicio<input id="photoSearch" type="search" placeholder="Ej. remo"></label>
+<label>Foto de referencia<select name="catalogId"></select></label>
+</details>
 <label>Músculos<input name="muscle" required maxlength="160" placeholder="Ej. Pecho / Tríceps"></label>
 <div class="pair">
 <label>Series<input name="sets" required type="number" min="1" max="50"></label>

@@ -1,6 +1,6 @@
 const base=self.registration.scope
 const prefix='serie-public:'+base+':'
-const version=prefix+'6'
+const version=prefix+'7'
 const files=['./','./profile.js','./icon-192.png','./icon-512.png','./catalog.js','./editor.js','./editor.css','./app.js','./diary.js','./mobile.js','./features.js','./style.css','./icon.svg','./manifest.webmanifest','./config.json']
 const assets=new Set(files.map(path=>new URL(path,base).href))
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -19,7 +19,7 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET')return
   const url=new URL(request.url)
   if(url.origin==='https://raw.githubusercontent.com'&&
-     /^\/yuhonas\/free-exercise-db\/main\/exercises\/[a-zA-Z0-9_-]+\/0[.]jpg$/.test(url.pathname)&&!url.search){
+     /^\/yuhonas\/free-exercise-db\/main\/exercises\/[a-zA-Z0-9_-]+\/[01][.]jpg$/.test(url.pathname)&&!url.search){
     event.respondWith((async()=>{
       const photos=await caches.open('serie-photos:'+base)
       const hit=await photos.match(request)

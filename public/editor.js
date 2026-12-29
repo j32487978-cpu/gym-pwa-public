@@ -1,9 +1,27 @@
 // El editor solo trabaja sobre una copia. El diario tiene su propio almacenamiento.
 const catalogIndex=new Map(catalogRows.map(row=>['db_'+row[0],row]))
+// Entradas sin carpeta de imágenes en free-exercise-db.
+const withoutPhotos=new Set([
+  'Aqua_Jogging','Assault_Runner','Burpees','Butt_Kicks','Fan_Bike','High_Knees',
+  'Hiking','Hill_Sprints','Jumping_Jacks','Kettlebell_Halo','Kettlebell_Halo_With_Overhead_Extension',
+  'Kettlebell_Overhead_Triceps_Extension','Kickboard_Swimming','Rowing_On_Water','Rucking',
+  'Running_Outdoor','Shadow_Boxing','Shuttle_Runs','Sprints','Swimming_Backstroke',
+  'Swimming_Breaststroke','Swimming_Butterfly','Swimming_Freestyle','Walking_Outdoor'
+])
+const photoIndex=new Map([...catalogIndex].filter(([,row])=>!withoutPhotos.has(row[0])))
 const copyPlans=rows=>JSON.parse(JSON.stringify(rows))
 const folded=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
 // Cada clave es el ID original de free-exercise-db.
 const exerciseAliases={
+  'Wide-Grip_Pulldown_Behind_The_Neck':['jalon tras nuca','jalon trasnuca'],
+  Leverage_Iso_Row:['remo en maquina','remo maquina convergente'],
+  Face_Pull:['face pulls','tiron a la cara'],
+  'Straight-Arm_Dumbbell_Pullover':['pullover','pull over','pullover mancuerna'],
+  Butterfly:['contractora','pec deck','aperturas maquina'],
+  'Seated_Bent-Over_Rear_Delt_Raise':['pajaros','deltoides posterior','elevaciones posteriores'],
+  Preacher_Curl:['curl predicador','curl scott'],
+  'EZ-Bar_Skullcrusher':['frances','press frances','press frances barra z'],
+  'Seated_Dumbbell_Palms-Up_Wrist_Curl':['antebrazo','curl muneca','curl antebrazo'],
   'Barbell_Bench_Press_-_Medium_Grip':['press banca','press banca barra','press banca plano','press banca plano barra','press pecho barra','bench press','barbell bench press'],
   'Barbell_Incline_Bench_Press_-_Medium_Grip':['press inclinado','press banca inclinado','press inclinado barra','press banca inclinado barra'],
   Decline_Barbell_Bench_Press:['press declinado','press banca declinado'],
@@ -18,15 +36,15 @@ const exerciseAliases={
   'One-Arm_Dumbbell_Row':['remo mancuerna','remo mancuerna un brazo','remo unilateral mancuerna','dumbbell row'],
   Bent_Over_Barbell_Row:['remo barra','remo inclinado barra','barbell row'],
   Seated_Cable_Rows:['remo polea','remo polea baja','remo sentado polea baja'],
-  'Wide-Grip_Lat_Pulldown':['jalon dorsal','jalon pecho polea','jalon pecho agarre ancho','lat pulldown'],
+  'Wide-Grip_Lat_Pulldown':['jalon al pecho','jalon dorsal','jalon pecho polea','jalon pecho agarre ancho','lat pulldown'],
   Standing_Military_Press:['press militar','press militar barra','press militar pie','military press'],
-  Dumbbell_Shoulder_Press:['press militar mancuernas','press hombros mancuernas'],
-  Side_Lateral_Raise:['elevaciones laterales mancuernas','vuelos laterales','lateral raises'],
+  Dumbbell_Shoulder_Press:['press hombros','press militar mancuernas','press hombros mancuernas'],
+  Side_Lateral_Raise:['elevaciones laterales','elevaciones laterales mancuernas','vuelos laterales','lateral raises'],
   Front_Dumbbell_Raise:['elevaciones frontales','elevaciones frontales mancuernas'],
   Barbell_Curl:['curl barra','curl biceps barra'],
-  Dumbbell_Bicep_Curl:['curl mancuerna','curl biceps mancuernas'],
-  Hammer_Curls:['curl martillo mancuernas'],
-  Triceps_Pushdown:['triceps polea','jalon triceps'],
+  Dumbbell_Bicep_Curl:['curl biceps','curl mancuerna','curl biceps mancuernas'],
+  Hammer_Curls:['curl martillo','curl martillo mancuernas'],
+  Triceps_Pushdown:['extension triceps','triceps polea','jalon triceps'],
   'Triceps_Pushdown_-_Rope_Attachment':['triceps cuerda','extension triceps cuerda','extension triceps polea cuerda'],
   Barbell_Squat:['sentadilla','sentadilla barra','sentadilla trasera','squat'],
   Front_Barbell_Squat:['sentadilla frontal','sentadilla frontal barra'],
@@ -45,6 +63,8 @@ const exerciseAliases={
   Russian_Twist:['giros rusos']
 }
 const singularToken={mancuernas:'mancuerna',dominadas:'dominada',sentadillas:'sentadilla',
+  remos:'remo',presses:'press',curls:'curl',aperturas:'apertura',pajaros:'pajaro',
+  cables:'polea',cable:'polea',banco:'banca',dumbbells:'mancuerna',dumbbell:'mancuerna',barbell:'barra',
   elevaciones:'elevacion',laterales:'lateral',frontales:'frontal',extensiones:'extension',
   flexiones:'flexion',zancadas:'zancada',hombros:'hombro',piernas:'pierna',jalones:'jalon'}
 function exerciseWords(name){
@@ -55,8 +75,22 @@ const exactMoves=new Map(),tokenMoves=new Map()
 function indexMove(index,key,row){
   if(key)index.set(key,index.has(key)&&index.get(key)!==row?null:row)
 }
-function resolveMove({id,name}){
-  return catalogIndex.get(id)||exactMoves.get(folded(name))||tokenMoves.get(exerciseWords(name).sort().join(' '))
+function resolveMove({id,catalogId,name=''}){
+  const direct=photoIndex.get(catalogId)||catalogIndex.get(id)||catalogIndex.get('db_'+id)||exactMoves.get(folded(name))
+  if(direct)return direct
+  const words=new Set(exerciseWords(name))
+  const exact=tokenMoves.get([...words].sort().join(' '))
+  if(exact||words.size<2)return exact
+  // Exigir el alias completo y al menos dos palabras. Descartar empates entre ejercicios.
+  let best,score=0
+  for(const [tokens,row] of partialMoves){
+    if(!tokens.every(t=>words.has(t)))continue
+    const points=tokens.length/words.size
+    if(points<0.5||points<score)continue
+    if(points>score){best=row;score=points}
+    else if(best!==row)best=undefined
+  }
+  return best
 }
 const validText=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.length<=max
 const integer=(n,max,min=1)=>Number.isInteger(n)&&n>=min&&n<=max
@@ -68,7 +102,8 @@ function validateMove(e){
       !integer(e.sets,50)||!integer(e.rest,3600)||!integer(e.repsMin,9999)||!integer(e.repsMax,9999)||
       !['reps','reps/lado','s/lado'].includes(e.unit??'reps')||
       (e.isTime!==undefined&&e.isTime!==(e.unit==='s/lado'))||
-      Object.keys(e).some(k=>!['id','name','muscle','sets','repsMin','repsMax','rest','rir','unit','isTime'].includes(k)))
+      (e.catalogId!==undefined&&!photoIndex.has(e.catalogId))||
+      Object.keys(e).some(k=>!['id','catalogId','name','muscle','sets','repsMin','repsMax','rest','rir','unit','isTime'].includes(k)))
     throw Error('Revisa el nombre, los músculos, la unidad y los valores del ejercicio.')
   if(e.repsMin>e.repsMax)throw Error('El mínimo no puede superar al máximo.')
 }
@@ -102,12 +137,15 @@ function buildCatalog(){
     const names=[name,translated,...(exerciseAliases[key]||[])]
     for(const label of names){
       indexMove(exactMoves,folded(label),row)
-      indexMove(tokenMoves,exerciseWords(label).sort().join(' '),row)
+      indexMove(tokenMoves,[...new Set(exerciseWords(label))].sort().join(' '),row)
     }
     return {move:{id,name:translated,muscle:main.join(' / ')},info,search:exerciseWords([...names,info].join(' ')).join(' ')}
   })
 }
 const library=buildCatalog()
+const partialMoves=[...tokenMoves]
+  .filter(([label,row])=>row&&label.includes(' ')&&!withoutPhotos.has(row[0]))
+  .map(([label,row])=>[label.split(' '),row])
 const groups=[
   ['Todos',/.*/],['Pecho',/pecho/],['Espalda / Dorsal',/espalda|dorsal|trapecio/],
   ['Hombro',/hombro|deltoides/],['Bíceps',/biceps|braquial/],['Tríceps',/triceps/],
@@ -131,7 +169,8 @@ function listMoves(){
   const preferred=best&&'db_'+best[0]
   const pattern=groups[$('#group').selectedIndex][1]
   const used=new Set(currentDay.exercises.map(e=>e.id))
-  const matches=catalogItems.filter(item=>pattern.test(folded(item.info))&&words.every(w=>item.search.includes(w)))
+  const matches=catalogItems.filter(item=>pattern.test(folded(item.info))&&
+    (item.move.id===preferred||words.every(w=>item.search.includes(w))))
   matches.sort((a,b)=>Number(used.has(a.move.id))-Number(used.has(b.move.id))||
     Number(b.move.id===preferred)-Number(a.move.id===preferred))
   $('#matchCount').textContent=matches.length?matches.length+' ejercicios':'Sin resultados · prueba otro nombre'
@@ -162,12 +201,36 @@ function openMove(move,index){
   $('#paramTitle').textContent=index<0?'Añadir ejercicio':'Editar ejercicio'
   $('#paramError').textContent=''
   const input=fields.namedItem('name')
-  input.oninput=()=>{
+  const picker=$('#photoPicker'),search=$('#photoSearch'),select=fields.namedItem('catalogId')
+  search.value=''
+  function filterPhotos(selected){
+    const words=exerciseWords(search.value)
+    const choices=library.filter(({move,search})=>photoIndex.has(move.id)&&
+      (move.id===selected||words.every(w=>search.includes(w))))
+    select.replaceChildren(new Option('Automática', ''),...choices.map(({move})=>new Option(move.name,move.id)))
+    select.value=selected
+  }
+  filterPhotos(move.catalogId||'')
+  search.oninput=()=>filterPhotos(select.value)
+  input.oninput=select.onchange=()=>{
     const preview=$('#moveReference')
-    const row=resolveMove({id:move.id,name:input.value})
+    const row=resolveMove({id:move.id,name:input.value,catalogId:select.value})
     preview.replaceChildren()
-    if(row)preview.append(exercisePreview({id:'db_'+row[0],name:input.value,muscle:row[2].join(' / ')}),
-      translations[row[0]]||row[1])
+    picker.open=!!select.value
+    if(!row||withoutPhotos.has(row[0])){
+      if(input.value.trim()){
+        preview.textContent='Sin foto asociada. Puedes elegir una del catálogo.'
+        picker.open=true
+      }
+      return
+    }
+    const photo=exercisePreview({id:'db_'+row[0],name:input.value,muscle:row[2].join(' / ')})
+    photo.addEventListener('photoerror',()=>{
+      if(!preview.contains(photo))return
+      preview.append(' · No se pudo cargar la foto.')
+      picker.open=true
+    })
+    preview.append(photo,translations[row[0]]||row[1])
   }
   input.oninput()
   $('#parameters').showModal()
@@ -177,6 +240,7 @@ function applyMove(event){
   const e={id:pendingMove.id}
   for(const [key,value] of new FormData(event.target))
     e[key]=['sets','repsMin','repsMax','rest'].includes(key)?Number(value):value.trim()
+  if(!e.catalogId)delete e.catalogId
   if(e.unit==='s/lado')e.isTime=true
   try{validateMove(e)}catch(error){$('#paramError').textContent=error.message;return}
   if(editingIndex===-1)currentDay.exercises.push(e)

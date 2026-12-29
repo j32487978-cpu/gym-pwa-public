@@ -1,7 +1,63 @@
 // El editor solo trabaja sobre una copia. El diario tiene su propio almacenamiento.
 const catalogIndex=new Map(catalogRows.map(row=>['db_'+row[0],row]))
 const copyPlans=rows=>JSON.parse(JSON.stringify(rows))
-const folded=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-_]/g,' ')
+const folded=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+// Cada clave es el ID original de free-exercise-db.
+const exerciseAliases={
+  'Barbell_Bench_Press_-_Medium_Grip':['press banca','press banca barra','press banca plano','press banca plano barra','press pecho barra','bench press','barbell bench press'],
+  'Barbell_Incline_Bench_Press_-_Medium_Grip':['press inclinado','press banca inclinado','press inclinado barra','press banca inclinado barra'],
+  Decline_Barbell_Bench_Press:['press declinado','press banca declinado'],
+  Dumbbell_Bench_Press:['press pecho mancuernas','press plano mancuernas','press banca plano mancuernas'],
+  Incline_Dumbbell_Press:['press inclinado mancuernas','press banca inclinado mancuernas'],
+  Dumbbell_Flyes:['aperturas','aperturas mancuernas','aperturas pecho mancuernas'],
+  Pushups:['flexiones brazos','flexiones pecho','push ups'],
+  'Dips_-_Chest_Version':['fondos pecho'],
+  'Dips_-_Triceps_Version':['fondos','fondos paralelas','fondos triceps'],
+  Pullups:['dominadas','dominadas pronas','pull ups'],
+  'Chin-Up':['dominadas supinas','chin ups'],
+  'One-Arm_Dumbbell_Row':['remo mancuerna','remo mancuerna un brazo','remo unilateral mancuerna','dumbbell row'],
+  Bent_Over_Barbell_Row:['remo barra','remo inclinado barra','barbell row'],
+  Seated_Cable_Rows:['remo polea','remo polea baja','remo sentado polea baja'],
+  'Wide-Grip_Lat_Pulldown':['jalon dorsal','jalon pecho polea','jalon pecho agarre ancho','lat pulldown'],
+  Standing_Military_Press:['press militar','press militar barra','press militar pie','military press'],
+  Dumbbell_Shoulder_Press:['press militar mancuernas','press hombros mancuernas'],
+  Side_Lateral_Raise:['elevaciones laterales mancuernas','vuelos laterales','lateral raises'],
+  Front_Dumbbell_Raise:['elevaciones frontales','elevaciones frontales mancuernas'],
+  Barbell_Curl:['curl barra','curl biceps barra'],
+  Dumbbell_Bicep_Curl:['curl mancuerna','curl biceps mancuernas'],
+  Hammer_Curls:['curl martillo mancuernas'],
+  Triceps_Pushdown:['triceps polea','jalon triceps'],
+  'Triceps_Pushdown_-_Rope_Attachment':['triceps cuerda','extension triceps cuerda','extension triceps polea cuerda'],
+  Barbell_Squat:['sentadilla','sentadilla barra','sentadilla trasera','squat'],
+  Front_Barbell_Squat:['sentadilla frontal','sentadilla frontal barra'],
+  Goblet_Squat:['sentadilla copa','sentadilla mancuerna'],
+  Barbell_Deadlift:['peso muerto','peso muerto barra','peso muerto convencional','deadlift'],
+  Romanian_Deadlift:['peso muerto rumano','peso muerto rumano barra','rdl'],
+  Sumo_Deadlift:['peso muerto sumo'],
+  Barbell_Hip_Thrust:['hip thrust','empuje cadera','empuje cadera barra'],
+  Dumbbell_Lunges:['zancadas','zancadas mancuernas','estocadas mancuernas'],
+  Leg_Press:['prensa','prensa piernas inclinada'],
+  Leg_Extensions:['extension cuadriceps','extension piernas'],
+  Lying_Leg_Curls:['curl femoral','curl piernas tumbado'],
+  Standing_Calf_Raises:['gemelos pie','elevacion gemelos pie','elevacion talones'],
+  Plank:['plancha','plancha abdominal'],
+  Crunches:['abdominales','crunch abdominal'],
+  Russian_Twist:['giros rusos']
+}
+const singularToken={mancuernas:'mancuerna',dominadas:'dominada',sentadillas:'sentadilla',
+  elevaciones:'elevacion',laterales:'lateral',frontales:'frontal',extensiones:'extension',
+  flexiones:'flexion',zancadas:'zancada',hombros:'hombro',piernas:'pierna',jalones:'jalon'}
+function exerciseWords(name){
+  return folded(name).split(' ').filter(w=>w&&!/^(de|del|con|en|a|al|la|el|las|los)$/.test(w))
+    .map(w=>Object.hasOwn(singularToken,w)?singularToken[w]:w)
+}
+const exactMoves=new Map(),tokenMoves=new Map()
+function indexMove(index,key,row){
+  if(key)index.set(key,index.has(key)&&index.get(key)!==row?null:row)
+}
+function resolveMove({id,name}){
+  return catalogIndex.get(id)||exactMoves.get(folded(name))||tokenMoves.get(exerciseWords(name).sort().join(' '))
+}
 const validText=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.length<=max
 const integer=(n,max,min=1)=>Number.isInteger(n)&&n>=min&&n<=max
 const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(id)&&!(id in Object.prototype)
@@ -38,13 +94,20 @@ function validatePlans(rows){
   return rows
 }
 function buildCatalog(){
-  return catalogRows.map(([key,name,main,extra])=>{
+  return catalogRows.map(row=>{
+    const [key,name,main,extra]=row
     const info=[...main,...extra].join(' · ')
     const id='db_'+key
     const translated=translations[key]||name
-    return {move:{id,name:translated,muscle:main.join(' / ')},info,search:folded(name+' '+translated+' '+info)}
+    const names=[name,translated,...(exerciseAliases[key]||[])]
+    for(const label of names){
+      indexMove(exactMoves,folded(label),row)
+      indexMove(tokenMoves,exerciseWords(label).sort().join(' '),row)
+    }
+    return {move:{id,name:translated,muscle:main.join(' / ')},info,search:exerciseWords([...names,info].join(' ')).join(' ')}
   })
 }
+const library=buildCatalog()
 const groups=[
   ['Todos',/.*/],['Pecho',/pecho/],['Espalda / Dorsal',/espalda|dorsal|trapecio/],
   ['Hombro',/hombro|deltoides/],['Bíceps',/biceps|braquial/],['Tríceps',/triceps/],
@@ -63,11 +126,14 @@ const photoObserver=typeof IntersectionObserver==='function'?new IntersectionObs
 
 function listMoves(){
   photoObserver?.disconnect()
-  const target=$('#choices'),words=folded($('#findMove').value.trim()).split(/\s+/)
+  const target=$('#choices'),name=$('#findMove').value,words=exerciseWords(name)
+  const best=resolveMove({name})
+  const preferred=best&&'db_'+best[0]
   const pattern=groups[$('#group').selectedIndex][1]
   const used=new Set(currentDay.exercises.map(e=>e.id))
   const matches=catalogItems.filter(item=>pattern.test(folded(item.info))&&words.every(w=>item.search.includes(w)))
-  matches.sort((a,b)=>Number(used.has(a.move.id))-Number(used.has(b.move.id)))
+  matches.sort((a,b)=>Number(used.has(a.move.id))-Number(used.has(b.move.id))||
+    Number(b.move.id===preferred)-Number(a.move.id===preferred))
   $('#matchCount').textContent=matches.length?matches.length+' ejercicios':'Sin resultados · prueba otro nombre'
   target.replaceChildren()
   $('#catalog').scrollTop=0
@@ -95,6 +161,15 @@ function openMove(move,index){
   for(const key of Object.keys(values))if(fields.namedItem(key))fields.namedItem(key).value=values[key]
   $('#paramTitle').textContent=index<0?'Añadir ejercicio':'Editar ejercicio'
   $('#paramError').textContent=''
+  const input=fields.namedItem('name')
+  input.oninput=()=>{
+    const preview=$('#moveReference')
+    const row=resolveMove({id:move.id,name:input.value})
+    preview.replaceChildren()
+    if(row)preview.append(exercisePreview({id:'db_'+row[0],name:input.value,muscle:row[2].join(' / ')}),
+      translations[row[0]]||row[1])
+  }
+  input.oninput()
   $('#parameters').showModal()
 }
 function applyMove(event){
@@ -232,7 +307,6 @@ function setupEditor(){
   }
   $('#dayUp').onclick=()=>moveDay(-1)
   $('#dayDown').onclick=()=>moveDay(1)
-  const library=buildCatalog()
   groups.forEach(([label],i)=>$('#group').add(new Option(label,i)))
   ;['Sin asignar','Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].forEach(
     (label,i)=>$('#weekday').add(new Option(label,i-1)))
@@ -281,7 +355,7 @@ function setupEditor(){
   $('#addExercise').onclick=()=>{
     const manual=new Map()
     for(const r of draft)for(const e of r.exercises){
-      if(e.id.startsWith('manual_'))manual.set(e.id,{move:e,info:e.muscle,search:folded(e.name+' '+e.muscle)})
+      if(e.id.startsWith('manual_'))manual.set(e.id,{move:e,info:e.muscle,search:exerciseWords(e.name+' '+e.muscle).join(' ')})
     }
     catalogItems=[...manual.values(),...library]
     $('#findMove').value=''

@@ -50,3 +50,6 @@ dialog.studio{width:min(96%,640px);padding:0 16px 16px;background:#232220;oversc
 #choices .movePreview img,#diagram .movePreview img{display:block;width:100%;height:100%;object-fit:contain}
 #diagram .movePreview{height:175px}
 .movePreview svg+img{position:absolute;inset:0;opacity:0}
+#moveReference:not(:empty){display:flex;align-items:center;gap:12px;font-size:.9rem}
+#moveReference .movePreview{flex:0 0 96px;height:72px}
+#moveReference img,#moveReference svg{width:100%;height:100%;object-fit:contain}

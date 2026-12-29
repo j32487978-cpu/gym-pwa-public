@@ -96,7 +96,7 @@ function exercisePreview(exercise,observer){
   const box=document.createElement('span')
   box.className='movePreview'
   box.innerHTML=muscleMap(exercise.muscle)
-  const row=catalogIndex.get(exercise.id)
+  const row=resolveMove(exercise)
   if(!row)return box
   const img=new Image()
   img.loading='lazy'
